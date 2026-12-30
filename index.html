@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#08111f">
+<title>StatusHD AI — Video WhatsApp Optimizer</title>
+<style>
+:root{color-scheme:dark;--bg:#08111f;--panel:#111e31;--line:#263650;--blue:#55a8ff;--muted:#9aabc2;--green:#25d366}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0,#142c4d 0,transparent 34%),var(--bg);color:#f4f7fb;font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+main{width:min(100% - 32px,520px);margin:0 auto;padding:28px 0 42px}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+.brand{font-weight:800;font-size:23px;letter-spacing:-.7px}.brand span{color:var(--blue)}
+.pill{border:1px solid #28583f;color:#8df0ae;background:#102b20;border-radius:30px;padding:6px 11px;font-size:11px;font-weight:700}
+h1{font-size:27px;line-height:1.16;margin:0 0 9px;letter-spacing:-.8px}p{color:var(--muted);line-height:1.55;margin:0}
+.card{background:linear-gradient(145deg,#14233a,#101a2a);border:1px solid var(--line);border-radius:20px;padding:17px;margin-top:20px}
+.pick{border:1.5px dashed #42658e;background:#0c192a;border-radius:16px;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px;gap:8px}
+.pick .symbol{font-size:35px}.pick strong{font-size:16px}.small{font-size:12px;color:var(--muted)}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+button{border:0;border-radius:13px;padding:14px 16px;font-size:15px;font-weight:750;cursor:pointer;width:100%;color:#07111d;background:var(--blue);margin-top:13px}
+button:disabled{opacity:.4;cursor:not-allowed}.share{background:var(--green);color:#062012}
+video{width:100%;max-height:310px;border-radius:13px;background:#03070d;margin-top:14px;display:none}
+.details{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:13px}.detail{background:#0b1727;border:1px solid #22334b;border-radius:12px;padding:11px}.detail span{display:block;color:var(--muted);font-size:11px}.detail b{display:block;margin-top:4px;font-size:13px;overflow-wrap:anywhere}
+.notice{font-size:12px;color:#bdcbe0;line-height:1.5;margin-top:13px}.status{font-size:13px;color:#c8d8ed;margin-top:12px;min-height:20px}
+footer{font-size:11px;color:#788ba5;text-align:center;margin-top:22px}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand">Status<span>HD</span> AI</div><div class="pill">BETA • GRATIS</div></header>
+<h1>Siapkan video terbaik<br>untuk WhatsApp Status.</h1>
+<p>Pilih video dari perangkat, lihat detailnya, lalu bagikan ke WhatsApp. File diproses di perangkat—tidak diunggah ke server aplikasi.</p>
+<section class="card">
+<label class="pick" for="videoFile">
+<div class="symbol">🎬</div><strong>Pilih video dari galeri</strong>
+<div class="small">MP4, MOV, atau format video yang didukung browser</div>
+</label>
+<input id="videoFile" type="file" accept="video/*">
+<div id="previewArea" hidden>
+<video id="preview" controls playsinline></video>
+<div class="details">
+<div class="detail"><span>Nama file</span><b id="fileName">—</b></div>
+<div class="detail"><span>Ukuran</span><b id="fileSize">—</b></div>
+<div class="detail"><span>Durasi</span><b id="duration">Membaca…</b></div>
+<div class="detail"><span>Resolusi</span><b id="resolution">Membaca…</b></div>
+</div>
+<button id="shareBtn" class="share" disabled>Bagikan ke WhatsApp</button>
+<button id="downloadBtn" disabled>Unduh video asli</button>
+<div id="status" class="status" role="status"></div>
+</div>
+<div class="notice">Catatan: versi awal ini belum mengubah atau meningkatkan kualitas video. Tombol berbagi mengirim file asli ke menu berbagi Android. WhatsApp tetap dapat melakukan kompresi setelah video dipilih sebagai Status.</div>
+</section>
+<footer>StatusHD AI • Pemrosesan lokal • Tidak menjamin bebas kompresi WhatsApp</footer>
+</main>
+<script>
+const input=document.getElementById('videoFile');
+const preview=document.getElementById('preview');
+const area=document.getElementById('previewArea');
+const shareBtn=document.getElementById('shareBtn');
+const downloadBtn=document.getElementById('downloadBtn');
+const statusEl=document.getElementById('status');
+let currentFile=null, objectUrl=null;
+const fmtBytes=n=>n<1024*1024?(n/1024).toFixed(0)+' KB':(n/1024/1024).toFixed(1)+' MB';
+input.addEventListener('change',()=>{
+ const f=input.files&&input.files[0]; if(!f)return;
+ if(!f.type.startsWith('video/')){statusEl.textContent='Pilih file video yang valid.';return;}
+ currentFile=f;
+ if(objectUrl)URL.revokeObjectURL(objectUrl);
+ objectUrl=URL.createObjectURL(f);preview.src=objectUrl;area.hidden=false;
+ document.getElementById('fileName').textContent=f.name;
+ document.getElementById('fileSize').textContent=fmtBytes(f.size);
+ document.getElementById('duration').textContent='Membaca…';
+ document.getElementById('resolution').textContent='Membaca…';
+ statusEl.textContent='Video siap dibagikan. Belum ada proses peningkatan kualitas.';
+ shareBtn.disabled=false;downloadBtn.disabled=false;
+ preview.onloadedmetadata=()=>{
+  document.getElementById('duration').textContent=Math.floor(preview.duration/60)+':'+String(Math.floor(preview.duration%60)).padStart(2,'0');
+  document.getElementById('resolution').textContent=preview.videoWidth+' × '+preview.videoHeight;
+ };
+});
+shareBtn.addEventListener('click',async()=>{
+ if(!currentFile)return;
+ try{
+  if(!navigator.share || !navigator.canShare || !navigator.canShare({files:[currentFile]})){
+   statusEl.textContent='Browser ini tidak mendukung berbagi file video langsung. Gunakan Unduh video asli, lalu lampirkan melalui WhatsApp.';
+   return;
+  }
+  await navigator.share({files:[currentFile],title:'Video untuk WhatsApp Status'});
+  statusEl.textContent='Menu berbagi dibuka. Pilih WhatsApp, lalu pilih Status jika tersedia.';
+ }catch(e){
+  if(e.name==='AbortError')statusEl.textContent='Berbagi dibatalkan.';
+  else statusEl.textContent='Berbagi gagal: '+e.message;
+ }
+});
+downloadBtn.addEventListener('click',()=>{
+ if(!currentFile)return;
+ const a=document.createElement('a');a.href=objectUrl;a.download=currentFile.name;
+ document.body.appendChild(a);a.click();a.remove();
+});
+</script>
+</body>
+</html>
